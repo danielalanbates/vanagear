@@ -76,7 +76,9 @@ function M.equipNamed(name)
     end
     local setMap, matched = gear.merge(doc, names);
     if next(setMap) == nil then return nil; end
-    M.busyUntil = now() + 1.0;
+    -- A hand-driven equip holds off the base tick for a few seconds. Longer
+    -- than that and the player wants /vg auto off, not a longer timer.
+    M.busyUntil = now() + 3.0;
     local actions = gear.apply(doc, setMap);
     return actions, matched;
 end
@@ -140,19 +142,22 @@ function M.describeAction(data)
         local res = compat.spellResource(actionId);
         local name = compat.try(function() return res.Name[1]; end, nil);
         local skill = compat.skillName(compat.try(function() return res.Skill; end, nil));
-        return { kind = 'precast', name = name, skill = skill },
-               { kind = 'midcast', name = name, skill = skill };
+        -- CastTime is in quarter-seconds. The base tick must not fight midcast
+        -- gear part-way through a long cast, so the hold covers the whole cast.
+        local cast = compat.try(function() return res.CastTime * 0.25; end, 4) or 4;
+        return { kind = 'precast', name = name, skill = skill, hold = cast + 2 },
+               { kind = 'midcast', name = name, skill = skill, hold = cast + 2 };
     elseif kind == 'ws' then
         local res = compat.abilityResource(actionId);
         local name = compat.try(function() return res.Name[1]; end, nil);
         local skill = compat.skillName(compat.try(function() return res.Skill; end, nil));
-        return { kind = 'ws', name = name, skill = skill }, nil;
+        return { kind = 'ws', name = name, skill = skill, hold = 2.5 }, nil;
     elseif kind == 'ja' then
         local res = compat.abilityResource(actionId + 0x200);
         local name = compat.try(function() return res.Name[1]; end, nil);
-        return { kind = 'ja', name = name }, nil;
+        return { kind = 'ja', name = name, hold = 2.0 }, nil;
     elseif kind == 'ranged' then
-        return { kind = 'preshot' }, { kind = 'midshot' };
+        return { kind = 'preshot', hold = 6 }, { kind = 'midshot', hold = 6 };
     end
 end
 
@@ -164,7 +169,7 @@ function M.handleActionOut(data, reinject)
     local pre, mid = M.describeAction(data);
     if pre == nil then return false; end
 
-    M.busyUntil = now() + 4.0;
+    M.busyUntil = now() + (pre.hold or 3.0);
 
     if not doc.settings.precast then
         -- Non-blocking mode: the action goes out untouched and the gear lands

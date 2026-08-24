@@ -227,6 +227,8 @@ do
     eq('ja name', ja.name, 'Berserk');
 
     eq('unknown category ignored', engine.describeAction(actionPacket(0x05, 1)), nil);
+    check('spell hold covers the cast', pre.hold > 5, tostring(pre.hold));
+    check('ws hold is short', ws.hold < 3);
 end
 
 do

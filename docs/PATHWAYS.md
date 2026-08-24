@@ -6,7 +6,7 @@ Written 2026-08-23, for whoever picks this up — human or AI.
 
 Complete and tested offline: rule chain, set merging, capture, item resolution,
 packet construction, slot locks, modes, every macro command, precast
-block-and-resend ordering, the base tick. `luajit tests/run.lua` — 85
+block-and-resend ordering, the base tick. `luajit tests/run.lua` — 87
 assertions, all passing.
 
 **Never run in the game.** Not once. Nothing below has been observed against a

@@ -113,7 +113,8 @@ Useful details:
   the standard fix for a weapon you do not want touched mid-TP.
 - **`remove`** as an item name empties the slot.
 - **`/vg equip <set>`** is the manual escape hatch, for macro lines you want to
-  drive yourself.
+  drive yourself. It holds off the automatic base set for three seconds; if you
+  want it to stick indefinitely, that is what `/vg auto off` is for.
 
 ## The switches, and why you might want them off
 
@@ -130,7 +131,8 @@ Useful details:
   packets, and re-sending the action behind them in the same frame. The server
   therefore processes the swap before the action. This is the same mechanism
   every swapper uses; `/vg precast off` opts out of it.
-- **Midcast** lands on the following frame.
+- **Midcast** lands on the following frame, and the base tick is held off for
+  the length of the cast so it cannot overwrite midcast gear mid-spell.
 - **Aftercast is not decoded at all.** Instead the base set is re-asserted on a
   half-second tick, and nothing is sent unless a slot genuinely differs. That
   makes the whole thing self-healing: it recovers from zoning, death, a manual
@@ -149,7 +151,7 @@ Useful details:
 resources, packets and all — with no game and no Windows:
 
 ```
-luajit tests/run.lua      # 85 assertions
+luajit tests/run.lua      # 87 assertions
 ```
 
 It covers the rule chain, set merging, item resolution (duplicates,
