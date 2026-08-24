@@ -61,12 +61,52 @@ bannable offence on most of them.
 Capture screenshots of 4, 6 and 7. Until those exist, the README's "in-game
 verification status: none" line stays exactly as it is.
 
+## What "every variety of gear swap" means here
+
+The condition-token mechanism was added after auditing what LuAshitacast
+profiles actually condition on (`gData.GetPlayer`, `GetEnvironment`,
+`GetAction`). One naming rule now covers most of that surface, and
+`tests/corpus.lua` section I asserts each variety individually:
+
+| variety | how it is written | state |
+| --- | --- | --- |
+| idle / resting / engaged | `idle`, `resting`, `tp` | done |
+| precast, midcast, by skill, by spell | `precast.elemental`, `midcast.fire iv` | done |
+| weaponskill, by weapon, by name | `ws`, `ws.great axe`, `ws.rampage` | done |
+| job ability, by name | `ja`, `ja.berserk` | done |
+| ranged, item | `preshot`, `midshot`, `item.<name>` | done |
+| user modes, stacked | `tp:acc:dt` | done |
+| HP / MP thresholds | `tp:hp25`, `idle:mp25` | done |
+| TP thresholds | `ws:tp3000` | done |
+| movement gear | `idle:moving` | done |
+| sub-job | `tp:sub-nin` | done |
+| slot locks, fallback lists, empty slot | `/vgear lock`, `/vgear add`, `remove` | done |
+| day / weather element (elemental obi) | `midcast:firesday` | **name works, token never fires** |
+| pet actions | — | not modelled |
+| augment matching | — | not modelled |
+| buff-conditional sets | — | not modelled |
+| zone / area sets | — | not modelled |
+
+The token vocabulary is open: `rules.select` matches whatever tokens
+`engine.tokens()` publishes, so adding a condition is one entry there and
+costs nothing at resolution time.
+
 ## Known gaps, roughly in value order
 
 - **Augments and item variants.** A set stores a name. Two Rajas Rings with
   different augments are indistinguishable. LuAshitacast solves this with an
   extended item table; the equivalent here would be `/vgear set <set> <slot> <item>
   aug <text>` and a match in `gear.pick`.
+- **Day and weather never fire.** `midcast:firesday` is a legal set name and
+  will simply never apply, because `compat.dayElement()` and
+  `weatherElement()` return nil. Both live behind a memory signature scan in
+  every addon that has them, and this project has not done that scan and will
+  not copy another project's signature bytes. Doing it properly is the single
+  highest-value gap left — elemental obi and gorget swaps are a whole class of
+  real profiles.
+- **Buff-conditional sets.** No token for "Composure is up" or "I am asleep".
+  Ashita exposes the buff array; this is a small addition to
+  `engine.tokens()` and probably the cheapest real win after day/weather.
 - **Pet actions.** No `pet` triggers at all. `engine.describeAction` would need
   the pet branch of `0x1A`.
 - **Sub-job in the profile key.** Profiles are per main job, so WAR/NIN and

@@ -8,3 +8,6 @@ tests/tmp/
 .DS_Store
 *.log
 *.swp
+
+# Downloaded SQL for the corpus generator; regenerate with tools/fetch_corpus.py
+tools/.corpus-cache/

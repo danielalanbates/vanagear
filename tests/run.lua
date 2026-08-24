@@ -103,11 +103,30 @@ do
     local idle = rules.chain({ kind = 'base' }, { engaged = false, resting = true });
     eq('resting chain', table.concat(idle, ','), 'idle,resting');
 
-    local expanded = rules.expand({ kind = 'midcast', name = 'Fire IV', skill = 'Elemental Magic' },
-        { active = { offense = 'acc', defense = 'dt' }, modeOrder = { 'defense', 'offense' } });
-    eq('mode variants per name', #expanded / 4, 4);
-    eq('most specific last', expanded[#expanded], 'midcast.fire iv:dt:acc');
-    eq('plain name first',   expanded[1], 'idle');
+    local names = {
+        ['idle'] = {}, ['tp'] = {}, ['tp:acc'] = {}, ['tp:acc:tp3000'] = {},
+        ['ws'] = {}, ['ws:dt'] = {}, ['ws.rampage'] = {}, ['ws.rampage:acc'] = {},
+        ['midcast.fire iv'] = {}, ['unrelated'] = {},
+    };
+    local chain = rules.chain({ kind = 'ws', name = 'Rampage', skill = 'Great Axe' }, { engaged = true });
+    local picked = rules.select(names, chain, { acc = true });
+    eq('conditions: unmet tokens are dropped',
+        table.concat(picked, ' '), 'idle tp tp:acc ws ws.rampage ws.rampage:acc');
+    eq('conditions: an unrelated set never appears',
+        (table.concat(picked, ' '):find('unrelated')) == nil, true);
+
+    local deeper = rules.select(names, chain, { acc = true, tp3000 = true });
+    eq('conditions: a deeper match sorts after a shallower one',
+        table.concat(deeper, ' '), 'idle tp tp:acc tp:acc:tp3000 ws ws.rampage ws.rampage:acc');
+
+    local none = rules.select(names, chain, {});
+    eq('conditions: with nothing active only plain names apply',
+        table.concat(none, ' '), 'idle tp ws ws.rampage');
+
+    local base, tokens = rules.parse('ws.rampage:acc:tp3000');
+    eq('conditions: parse base', base, 'ws.rampage');
+    eq('conditions: parse token count', #tokens, 2);
+    eq('conditions: parse last token', tokens[2], 'tp3000');
 end
 
 -- ---------------------------------------------------------------------- gear
@@ -342,6 +361,11 @@ do
     eq('macro lock', session.doc.locks.main, true);
     commands.handle(session, 'unlock main');
     eq('macro unlock', session.doc.locks.main, nil);
+
+    commands.handle(session, 'tokens');
+    commands.handle(session, 'conditions off');
+    eq('conditions can be switched off', session.doc.settings.conditions, false);
+    commands.handle(session, 'conditions on');
 
     commands.handle(session, 'auto off');
     eq('macro switch off', session.doc.settings.auto, false);

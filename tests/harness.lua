@@ -40,6 +40,8 @@ function H.reset()
     H.state = { job = 1, jobLevel = 75, race = 1, status = 0, zoning = false, name = 'Testchar' };
 end
 
+function H.resourceOf(id) return items[id]; end
+
 local spells = {};
 local abilities = {};
 function H.defineSpell(id, name, skill) spells[id] = { Name = { name }, Skill = skill, CastTime = 20 }; end
@@ -90,17 +92,92 @@ local resources = {
     GetSpellById   = function(_, id) return spells[id]; end,
     GetAbilityById = function(_, id) return abilities[id]; end,
     GetString      = function(_, table_, id)
-        if table_ == 'skills' then return skillNames[id]; end
+        -- The generated corpus carries skill labels, not ids; the fixtures in
+        -- run.lua carry ids. Both have to answer.
+        if table_ == 'skills' then
+            if type(id) == 'string' then return id; end
+            return skillNames[id];
+        end
         if table_ == 'jobs_abbr' then return 'WAR'; end
         return nil;
     end,
 };
 
+-- The harness is a simulator, not just a spy: equip packets are applied to the
+-- equipped state exactly as the server would apply them. That is what makes
+-- "apply the same set twice and the second one sends nothing" a real test.
+local function applyEquip(index, slotId, container)
+    if index == 0 then
+        equipped[slotId] = nil;
+    else
+        equipped[slotId] = (container * 256) + index;
+    end
+end
+
 local packets = {
     AddOutgoingPacket = function(_, id, data)
         H.sent[#H.sent + 1] = { id = id, data = data };
+        if not H.simulate then return; end
+        if id == 0x50 then
+            applyEquip(data[5], data[6], data[7]);
+        elseif id == 0x51 then
+            for position = 1, data[5] do
+                local offset = 4 + (position * 4) + 1;
+                applyEquip(data[offset], data[offset + 1], data[offset + 2]);
+            end
+        end
     end,
 };
+
+H.simulate = false;
+
+-- Bulk-load the generated corpus: every item becomes a resource, and the first
+-- `bagLimit` that fit the given job/level go into the inventory.
+function H.loadCorpus(corpus, opts)
+    opts = opts or {};
+    local job, level = opts.job or 1, opts.level or 99;
+    local limit = opts.bagLimit or 80;
+
+    -- Every item becomes a resource; only some go in the bags.
+    local wearable = {};
+    for _, row in ipairs(corpus.equipment) do
+        local id, name, ilevel, jobs, slot = row[1], row[2], row[3], row[4], row[5];
+        H.defineItem(id, name, slot, { level = ilevel, jobs = jobs });
+        if ((jobs == 0) or (math.floor(jobs / (2 ^ job)) % 2 == 1)) and ilevel <= level then
+            wearable[#wearable + 1] = row;
+        end
+    end
+
+    -- Round-robin by slot, so the bags hold gear for all sixteen rather than a
+    -- pile of whatever has the lowest item ids.
+    local bySlot = {};
+    for bit = 0, 15 do bySlot[bit] = {}; end
+    for _, row in ipairs(wearable) do
+        for bit = 0, 15 do
+            if math.floor(row[5] / (2 ^ bit)) % 2 == 1 then
+                bySlot[bit][#bySlot[bit] + 1] = row;
+            end
+        end
+    end
+
+    local placed, bag, index, round = 0, 0, 0, 1;
+    while placed < limit do
+        local addedThisRound = false;
+        for bit = 0, 15 do
+            local row = bySlot[bit][round];
+            if row ~= nil and placed < limit then
+                addedThisRound = true;
+                index = index + 1;
+                if index > 80 then index = 1; bag = bag + 1; end
+                H.putInBag(({ 0, 8, 10, 11, 12 })[bag + 1] or 0, index, row[1]);
+                placed = placed + 1;
+            end
+        end
+        if not addedThisRound then break; end
+        round = round + 1;
+    end
+    return placed;
+end
 
 _G.AshitaCore = {
     GetMemoryManager = function() return memory; end,

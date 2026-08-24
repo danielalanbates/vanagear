@@ -54,6 +54,23 @@ model to keep in sync and no way for the window to hold a set the macros cannot
 see. `require('imgui')` is resolved lazily inside a `pcall`, which is what lets
 the head-less suite load the module at all.
 
+## Conditions are one mechanism, not fifteen
+
+Real Lua profiles condition swaps on HP, MP, TP, movement, sub-job, day,
+weather, buffs and zone, each with its own hand-written `if`. Vanagear has no
+place to put an `if` — the player only has macros — so all of it collapses into
+the set *name*: `tp:hp25` applies only below 25% HP, `ws.rampage:acc:tp3000`
+only with the acc mode on and a full TP bar.
+
+The resolution algorithm matters. The obvious implementation enumerates every
+subset of the active tokens and looks each one up, which is 2^n lookups and puts
+a hard ceiling on how many conditions can ever exist — the first version of this
+did exactly that, and capped out around three modes. `rules.select` walks the
+sets the player has actually saved instead and keeps the ones whose tokens all
+hold. Cost is the number of saved sets; the size of the token vocabulary stops
+mattering. Forty simultaneous conditions against 201 saved sets resolve in
+0.1 ms, which `tests/corpus.lua` asserts.
+
 ## The three decisions worth knowing
 
 **Aftercast is a tick, not a packet.** Every other swapper decodes the incoming

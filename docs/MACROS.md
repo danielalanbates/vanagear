@@ -45,12 +45,28 @@ wear the accuracy set → /vgear save tp:acc over tp
 /vgear clear tp back
 ```
 
+## Conditional sets
+
+Same `/vgear save`, just a longer name. The set only applies while every token
+after a colon is true.
+
+```
+/vgear save tp:hp25            below 25% HP
+/vgear save idle:moving        while moving
+/vgear save ws:tp3000          at a full TP bar
+/vgear save tp:sub-nin         only on /NIN
+/vgear save ws.rampage:acc:tp3000
+```
+
+`/vgear tokens` tells you what is true this second.
+
 ## Common macro-bar bindings
 
 | macro | line |
 | --- | --- |
 | open the panel | `/vgear hud` |
 | show me why | `/vgear why` |
+| what is true now | `/vgear tokens` |
 | re-assert gear now | `/vgear refresh` |
 | pause everything | `/vgear auto off` |
 | resume | `/vgear auto on` |
