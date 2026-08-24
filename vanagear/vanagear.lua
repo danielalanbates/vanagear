@@ -66,7 +66,7 @@ end
 
 ashita.events.register('load', 'vanagear_load', function()
     session.reload();
-    compat.print(('v%s loaded. /vg help for the macro commands, /vg hud for the panel.'):format(addon.version));
+    compat.print(('v%s loaded. /vgear help for the commands, /vgear hud for the panel.'):format(addon.version));
 end);
 
 ashita.events.register('unload', 'vanagear_unload', function()
@@ -78,7 +78,10 @@ ashita.events.register('command', 'vanagear_command', function(e)
     local verb, rest = text:match('^%s*/([%a]+)%s*(.*)$');
     if verb == nil then return; end
     verb = verb:lower();
-    if verb ~= 'vg' and verb ~= 'vanagear' then return; end
+    -- NOT '/vg': Vanaguide, this project's other addon, already owns it. Two
+    -- addons answering the same slash command means whichever loaded last wins
+    -- and the other silently stops responding.
+    if verb ~= 'vgear' and verb ~= 'vanagear' and verb ~= 'gs' then return; end
     e.blocked = true;
     commands.handle(session, rest);
 end);

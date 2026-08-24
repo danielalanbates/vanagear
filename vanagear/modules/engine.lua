@@ -11,7 +11,7 @@ local M = {};
 M.doc = nil;            -- set by the addon on load
 M.busyUntil = 0;        -- while an action is in flight the base set stays off
 M.pendingMidcast = nil; -- event to equip on the next frame
-M.lastChain = {};       -- for /vg why
+M.lastChain = {};       -- for /vgear why
 
 local function now()
     return os.clock();
@@ -66,7 +66,7 @@ function M.equipEvent(event, reason)
 end
 
 -- Equip a set by name, ignoring the rule chain. This is what a macro line like
--- "/vg equip ws.rampage" calls.
+-- "/vgear equip ws.rampage" calls.
 function M.equipNamed(name)
     local doc = M.doc;
     local ctx = activeCtx();
@@ -77,7 +77,7 @@ function M.equipNamed(name)
     local setMap, matched = gear.merge(doc, names);
     if next(setMap) == nil then return nil; end
     -- A hand-driven equip holds off the base tick for a few seconds. Longer
-    -- than that and the player wants /vg auto off, not a longer timer.
+    -- than that and the player wants /vgear auto off, not a longer timer.
     M.busyUntil = now() + 3.0;
     local actions = gear.apply(doc, setMap);
     return actions, matched;

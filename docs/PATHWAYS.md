@@ -26,21 +26,21 @@ Vanagear is on no server's addon allowlist, and loading an unlisted addon is a
 bannable offence on most of them.
 
 1. `/addon load vanagear` — check it loads and prints its profile path.
-2. `/vg save idle` while wearing anything, then `/vg show idle`. Confirms
+2. `/vgear save idle` while wearing anything, then `/vgear show idle`. Confirms
    capture and the resource names actually come back as expected.
-3. `/vg list`, relog, `/vg list` again. Confirms the file round-trips and the
+3. `/vgear list`, relog, `/vgear list` again. Confirms the file round-trips and the
    job-change reload works.
 4. Take off a piece by hand, wait a second. The base tick should put it back.
    This single test exercises the whole diff-and-apply path.
-5. `/vg debug on`, then engage something with a `tp` set saved. Watch the log
+5. `/vgear debug on`, then engage something with a `tp` set saved. Watch the log
    lines for the chain that matched.
 6. Cast a spell with `precast` and `midcast.<spell>` saved. **This is the test
    that matters**: confirm the spell actually goes off (the re-sent packet is
    accepted) and that the gear changed twice. If the action is eaten, the block
-   path is wrong — fall back to `/vg precast off` and fix it from there.
+   path is wrong — fall back to `/vgear precast off` and fix it from there.
 7. Weaponskill with `ws.<name>` saved.
-8. `/vg mode offense acc` and confirm `tp:acc` takes over.
-9. `/vg hud` — the panel. Check it draws, that the rows line up, that clicking a
+8. `/vgear mode offense acc` and confirm `tp:acc` takes over.
+9. `/vgear hud` — the panel. Check it draws, that the rows line up, that clicking a
    set then Equip actually swaps, and that `worn` writes the right item. This is
    the step most likely to need real work; nothing about it has been seen.
 
@@ -51,7 +51,7 @@ verification status: none" line stays exactly as it is.
 
 - **Augments and item variants.** A set stores a name. Two Rajas Rings with
   different augments are indistinguishable. LuAshitacast solves this with an
-  extended item table; the equivalent here would be `/vg set <set> <slot> <item>
+  extended item table; the equivalent here would be `/vgear set <set> <slot> <item>
   aug <text>` and a match in `gear.pick`.
 - **Pet actions.** No `pet` triggers at all. `engine.describeAction` would need
   the pet branch of `0x1A`.
@@ -63,9 +63,9 @@ verification status: none" line stays exactly as it is.
   game, that is where to look.
 - **Job/race/level bitmask conventions** (`2^job`, `2^(race-1)`) are read from
   other addons' source, not confirmed. They are only advisory — see
-  `docs/DESIGN.md` — but if `/vg debug` shows everything flagged `unverified`,
+  `docs/DESIGN.md` — but if `/vgear debug` shows everything flagged `unverified`,
   they are wrong and worth correcting.
-- **The panel has never been looked at.** `/vg hud` builds a full ImGui window —
+- **The panel has never been looked at.** `/vgear hud` builds a full ImGui window —
   set list, per-slot ownership colouring, `worn`/`x` row editing, mode buttons,
   lock grid — and not one pixel of it has been rendered. Column offsets
   (`SameLine(70)`, `SameLine(330)`) are guesses that want a screenshot. It is

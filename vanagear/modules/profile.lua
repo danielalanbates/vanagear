@@ -122,7 +122,7 @@ function M.write(path, data)
     local file = io.open(path, 'w');
     if file == nil then return false; end
     file:write('-- Vanagear profile. Written by the addon; safe to delete, safe to copy.\n');
-    file:write('-- Edit it in game with /vg rather than by hand.\n');
+    file:write('-- Edit it in game with /vgear rather than by hand.\n');
     file:write('return ' .. serialize(data, 0) .. ';\n');
     file:close();
     return true;
@@ -149,7 +149,7 @@ function M.normalize(data)
 end
 
 -- Set names are case-insensitive and space-insensitive so a macro can say
--- "/vg equip WS.Rampage" or "/vg equip ws.rampage" and mean the same thing.
+-- "/vgear equip WS.Rampage" or "/vgear equip ws.rampage" and mean the same thing.
 function M.key(name)
     if type(name) ~= 'string' then return nil; end
     local key = name:lower():gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', '');

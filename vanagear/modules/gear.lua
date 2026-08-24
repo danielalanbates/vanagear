@@ -179,7 +179,7 @@ M.equipPacket = equipPacket;
 M.equipSetPacket = equipSetPacket;
 
 -- Work out the minimum set of changes and send them. Returns the action list so
--- the tests (and /vg debug) can see exactly what would go out.
+-- the tests (and /vgear debug) can see exactly what would go out.
 function M.apply(doc, setMap, opts)
     opts = opts or {};
     local bags = opts.bags or M.snapshotBags();

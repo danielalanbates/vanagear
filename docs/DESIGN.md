@@ -15,11 +15,18 @@ file; the player owns the gear on their body.
 
 Two things fall out of that bet, and both shaped the code:
 
-1. **Capture, not authoring.** `/vg save tp` reads the 16 equipped slots and
+1. **Capture, not authoring.** `/vgear save tp` reads the 16 equipped slots and
    writes them down. There is no syntax to get wrong.
-2. **Layering, not repetition.** `/vg save ws.sturmwind over ws` stores only the
+2. **Layering, not repetition.** `/vgear save ws.sturmwind over ws` stores only the
    slots that differ from what `ws` already resolves to. Sets stay two lines
-   instead of sixteen, so editing one in game with `/vg set` stays practical.
+   instead of sixteen, so editing one in game with `/vgear set` stays practical.
+
+## Slash command
+
+`/vgear`, aliased `/vanagear` and `/gs`. Ashita gives no warning when two addons
+register the same command — the second one simply never fires — and `/vg` is
+already Vanaguide's. Anything added here has to be checked against what else the
+player is likely to be running.
 
 ## Module map
 
@@ -76,7 +83,7 @@ frame. Outgoing order is preserved, so the server applies the swap and then the
 action. Midcast is applied on the next `d3d_present`.
 
 This is the one genuinely risky thing in the addon: a bug here eats an action
-instead of mis-equipping. `/vg precast off` skips the block entirely and swaps
+instead of mis-equipping. `/vgear precast off` skips the block entirely and swaps
 after the action goes out — everything still works, only fast cast and
 weaponskill gear stop counting.
 

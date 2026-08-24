@@ -47,20 +47,20 @@ end
 local handlers = {};
 
 handlers.help = function()
-    say('gear capture   /vg save <set>   [over <base>]   /vg naked');
-    say('edit           /vg set <set> <slot> <item>  |  /vg add ...  |  /vg clear <set> [slot]');
-    say('manage         /vg list  /vg show <set>  /vg copy <a> <b>  /vg rename <a> <b>  /vg del <set>');
-    say('use            /vg equip <set>   /vg refresh   /vg why');
-    say('modes          /vg mode <group> <value>   /vg cycle <group>   /vg modes');
-    say('locks          /vg lock <slot>   /vg unlock <slot>   /vg locks');
-    say('switches       /vg auto|precast|equipset|debug [on|off]   /vg status');
+    say('gear capture   /vgear save <set>   [over <base>]   /vgear naked');
+    say('edit           /vgear set <set> <slot> <item>  |  /vgear add ...  |  /vgear clear <set> [slot]');
+    say('manage         /vgear list  /vgear show <set>  /vgear copy <a> <b>  /vgear rename <a> <b>  /vgear del <set>');
+    say('use            /vgear equip <set>   /vgear refresh   /vgear why');
+    say('modes          /vgear mode <group> <value>   /vgear cycle <group>   /vgear modes');
+    say('locks          /vgear lock <slot>   /vgear unlock <slot>   /vgear locks');
+    say('switches       /vgear auto|precast|equipset|debug [on|off]   /vgear status');
     say('Set names the engine looks for: idle, resting, tp, precast[.spell], midcast[.spell],');
     say('ws[.name], ja[.name], preshot, midshot, item[.name]. Add ":mode" for a mode variant.');
 end
 
 handlers.save = function(session, args)
     local name = profile.key(args[1]);
-    if name == nil then return say('usage: /vg save <set name> [over <base set>]'); end
+    if name == nil then return say('usage: /vgear save <set name> [over <base set>]'); end
 
     local captured = gear.capture();
     if args[2] and args[2]:lower() == 'over' then
@@ -86,7 +86,7 @@ handlers.set = function(session, args)
     local slot = slots.resolve(args[2] or '');
     local item = join(args, 3);
     if name == nil or slot == nil or #item == 0 then
-        return say('usage: /vg set <set> <slot> <item name>');
+        return say('usage: /vgear set <set> <slot> <item name>');
     end
     local set = session.doc.sets[name] or {};
     set[slot] = item;
@@ -100,7 +100,7 @@ handlers.add = function(session, args)
     local slot = slots.resolve(args[2] or '');
     local item = join(args, 3);
     if name == nil or slot == nil or #item == 0 then
-        return say('usage: /vg add <set> <slot> <fallback item name>');
+        return say('usage: /vgear add <set> <slot> <fallback item name>');
     end
     local set = session.doc.sets[name] or {};
     local value = set[slot];
@@ -149,7 +149,7 @@ handlers.copy = function(session, args)
     local from = profile.key(args[1]);
     local to   = profile.key(join(args, 2));
     if from == nil or to == nil or session.doc.sets[from] == nil then
-        return say('usage: /vg copy <existing set> <new set>');
+        return say('usage: /vgear copy <existing set> <new set>');
     end
     local copy = {};
     for slot, value in pairs(session.doc.sets[from]) do copy[slot] = value; end
@@ -162,7 +162,7 @@ handlers.rename = function(session, args)
     local from = profile.key(args[1]);
     local to   = profile.key(join(args, 2));
     if from == nil or to == nil or session.doc.sets[from] == nil then
-        return say('usage: /vg rename <set> <new name>');
+        return say('usage: /vgear rename <set> <new name>');
     end
     session.doc.sets[to] = session.doc.sets[from];
     session.doc.sets[from] = nil;
@@ -177,7 +177,7 @@ handlers.list = function(session, args)
         if filter == '' or name:find(filter, 1, true) then names[#names + 1] = name; end
     end
     table.sort(names);
-    if #names == 0 then return say('no sets saved yet - wear some gear and /vg save idle'); end
+    if #names == 0 then return say('no sets saved yet - wear some gear and /vgear save idle'); end
     say(('%d set(s) for %s'):format(#names, session.label));
     for _, name in ipairs(names) do
         local count = 0;
@@ -196,7 +196,7 @@ end
 
 handlers.equip = function(session, args)
     local name = profile.key(join(args, 1));
-    if name == nil then return say('usage: /vg equip <set>'); end
+    if name == nil then return say('usage: /vgear equip <set>'); end
     local actions, matched = engine.equipNamed(name);
     if actions == nil then return say('no set named "' .. name .. '"'); end
     say(('equipped %s (%d change%s)'):format(table.concat(matched, ' > '),
@@ -212,7 +212,7 @@ handlers.naked = function(session)
     end
     engine.busyUntil = os.clock() + 5.0;
     local actions = gear.apply(session.doc, set);
-    say(('stripped %d slot(s) - base gear returns in 5s or on /vg refresh'):format(#actions));
+    say(('stripped %d slot(s) - base gear returns in 5s or on /vgear refresh'):format(#actions));
 end
 
 handlers.refresh = function()
@@ -266,7 +266,7 @@ handlers.modes = function(session)
     local names = {};
     for name in pairs(session.doc.modes) do names[#names + 1] = name; end
     table.sort(names);
-    if #names == 0 then return say('no modes defined - try /vg mode offense acc'); end
+    if #names == 0 then return say('no modes defined - try /vgear mode offense acc'); end
     for _, name in ipairs(names) do
         say(('  %-12s %s   [%s]'):format(name, session.doc.active[name] or 'normal',
             table.concat(session.doc.modes[name], ', ')));
@@ -275,7 +275,7 @@ end
 
 handlers.lock = function(session, args)
     local slot = slots.resolve(args[1] or '');
-    if slot == nil then return say('usage: /vg lock <slot>'); end
+    if slot == nil then return say('usage: /vgear lock <slot>'); end
     session.doc.locks[slot] = true;
     session.save();
     say(slot .. ' locked - nothing will swap it');
@@ -283,7 +283,7 @@ end
 
 handlers.unlock = function(session, args)
     local slot = slots.resolve(args[1] or '');
-    if slot == nil then return say('usage: /vg unlock <slot>'); end
+    if slot == nil then return say('usage: /vgear unlock <slot>'); end
     session.doc.locks[slot] = nil;
     session.save();
     say(slot .. ' unlocked');
@@ -342,7 +342,7 @@ function M.handle(session, argsText)
     local verb = (table.remove(args, 1) or 'help'):lower();
     local handler = handlers[verb];
     if handler == nil then
-        say('unknown command "' .. verb .. '" - try /vg help');
+        say('unknown command "' .. verb .. '" - try /vgear help');
         return true;
     end
     local ok, err = pcall(handler, session, args);

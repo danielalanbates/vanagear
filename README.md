@@ -10,12 +10,17 @@ turns it around: **you wear the gear, and a macro saves it.** The addon writes
 its own profile and never asks you to open it.
 
 ```
-Wear your TP set.        /vg save tp
-Wear your Sturmwind set. /vg save ws.sturmwind over tp
+Wear your TP set.        /vgear save tp
+Wear your Sturmwind set. /vgear save ws.sturmwind over tp
 Done. Swing away — it swaps on its own.
 ```
 
 ---
+
+The command is **`/vgear`**, with `/vanagear` and `/gs` as aliases. (Not `/vg` —
+that belongs to [Vanaguide](https://github.com/danielalanbates/vanaguide), and
+two addons answering the same slash command means whichever loaded last wins
+while the other silently stops responding.)
 
 ## Install
 
@@ -38,12 +43,12 @@ Equip what you want to idle in, then, from a macro or the chat bar:
 
 | Macro line | What it does |
 | --- | --- |
-| `/vg save idle` | what you wear when nothing is happening |
-| `/vg save tp` | what you wear while engaged |
-| `/vg save ws over tp` | your generic weaponskill set — `over tp` stores only the slots that differ |
-| `/vg save ws.sturmwind over ws` | one weaponskill's exceptions |
-| `/vg save precast over idle` | fast cast |
-| `/vg save midcast.cure iv over idle` | one spell's gear |
+| `/vgear save idle` | what you wear when nothing is happening |
+| `/vgear save tp` | what you wear while engaged |
+| `/vgear save ws over tp` | your generic weaponskill set — `over tp` stores only the slots that differ |
+| `/vgear save ws.sturmwind over ws` | one weaponskill's exceptions |
+| `/vgear save precast over idle` | fast cast |
+| `/vgear save midcast.cure iv over idle` | one spell's gear |
 
 That is the whole workflow. Wear it, name it, forget it.
 
@@ -67,12 +72,12 @@ slots it actually changes.
 Anything you never save is simply skipped. Save nothing but `idle` and that is
 all that ever happens.
 
-`/vg why` prints exactly which sets were considered and which ones matched for
+`/vgear why` prints exactly which sets were considered and which ones matched for
 the last thing you did. It is the answer to "why am I wearing that".
 
 ## The panel
 
-`/vg hud` opens a window that does everything the macros do, for the parts
+`/vgear hud` opens a window that does everything the macros do, for the parts
 macros are bad at: seeing every set at once, checking a set against what you
 still own, and fixing one slot without retyping its name.
 
@@ -99,10 +104,10 @@ Modes are how one job carries an accuracy build, a defensive build and a normal
 build without three copies of everything.
 
 ```
-/vg mode offense acc        creates the group if it is new, and switches to it
-/vg save tp:acc             the accuracy version of the TP set
-/vg cycle offense           bind this to a macro and flip builds mid-fight
-/vg modes                   what exists, and what is on
+/vgear mode offense acc        creates the group if it is new, and switches to it
+/vgear save tp:acc             the accuracy version of the TP set
+/vgear cycle offense           bind this to a macro and flip builds mid-fight
+/vgear modes                   what exists, and what is on
 ```
 
 With `offense = acc` active, every lookup tries `<set>:acc` before `<set>`, all
@@ -112,16 +117,16 @@ Modes stack: with two groups on, `tp:acc:dt` wins over `tp:acc`.
 ## Every command
 
 ```
-capture   /vg save <set> [over <base>]        /vg naked
-edit      /vg set <set> <slot> <item>         /vg add <set> <slot> <fallback item>
-          /vg clear <set> [slot]
-manage    /vg list [filter]   /vg show <set>   /vg copy <a> <b>
-          /vg rename <a> <b>  /vg del <set>
-use       /vg equip <set>     /vg refresh      /vg why
-modes     /vg mode <group> <value>   /vg cycle <group>   /vg modes
-locks     /vg lock <slot>     /vg unlock <slot>          /vg locks
-panel     /vg hud [on|off]    (aliases: /vg gui, /vg panel)
-switches  /vg auto|precast|equipset|debug [on|off]       /vg status
+capture   /vgear save <set> [over <base>]        /vgear naked
+edit      /vgear set <set> <slot> <item>         /vgear add <set> <slot> <fallback item>
+          /vgear clear <set> [slot]
+manage    /vgear list [filter]   /vgear show <set>   /vgear copy <a> <b>
+          /vgear rename <a> <b>  /vgear del <set>
+use       /vgear equip <set>     /vgear refresh      /vgear why
+modes     /vgear mode <group> <value>   /vgear cycle <group>   /vgear modes
+locks     /vgear lock <slot>     /vgear unlock <slot>          /vgear locks
+panel     /vgear hud [on|off]    (aliases: /vgear gui, /vgear panel)
+switches  /vgear auto|precast|equipset|debug [on|off]       /vgear status
 ```
 
 Slot names: `main sub range ammo head body hands legs feet neck waist ear1 ear2
@@ -130,21 +135,21 @@ ring1 ring2 back`, plus the obvious aliases (`cape`, `belt`, `shield`, `boots`,
 
 Useful details:
 
-- **`/vg add`** gives a slot a fallback list: `/vg add ws.sturmwind head Optical
+- **`/vgear add`** gives a slot a fallback list: `/vgear add ws.sturmwind head Optical
   Hat` after a `set` makes it "Optical Hat, or the first one of these I still
   own". Sets survive losing gear.
-- **`/vg lock main`** freezes a slot. Nothing Vanagear does will ever swap it —
+- **`/vgear lock main`** freezes a slot. Nothing Vanagear does will ever swap it —
   the standard fix for a weapon you do not want touched mid-TP.
 - **`remove`** as an item name empties the slot.
-- **`/vg equip <set>`** is the manual escape hatch, for macro lines you want to
+- **`/vgear equip <set>`** is the manual escape hatch, for macro lines you want to
   drive yourself. It holds off the automatic base set for three seconds; if you
-  want it to stick indefinitely, that is what `/vg auto off` is for.
+  want it to stick indefinitely, that is what `/vgear auto off` is for.
 
 ## The switches, and why you might want them off
 
 | switch | default | what turning it off does |
 | --- | --- | --- |
-| `auto` | on | stops all automatic swapping. Only `/vg equip` works. |
+| `auto` | on | stops all automatic swapping. Only `/vgear equip` works. |
 | `precast` | on | stops Vanagear holding your action packet. Gear still swaps, but a beat late, so fast cast and weaponskill gear will not count. Slower, and the safest possible mode. |
 | `equipset` | on | sends one swap packet per slot instead of a single batched one. Slower and noisier; try it if a server dislikes the batched form. |
 | `debug` | off | prints every decision to the log. |
@@ -154,7 +159,7 @@ Useful details:
 - **Precast** works by blocking your outgoing action packet, queueing the equip
   packets, and re-sending the action behind them in the same frame. The server
   therefore processes the swap before the action. This is the same mechanism
-  every swapper uses; `/vg precast off` opts out of it.
+  every swapper uses; `/vgear precast off` opts out of it.
 - **Midcast** lands on the following frame, and the base tick is held off for
   the length of the cast so it cannot overwrite midcast gear mid-spell.
 - **Aftercast is not decoded at all.** Instead the base set is re-asserted on a
