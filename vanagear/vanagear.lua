@@ -14,6 +14,15 @@ addon.desc     = 'Gear swapping driven entirely by in-game macros. No profile sc
 
 require('common');
 
+-- Ashita keeps package.loaded across an addon unload/load on some builds, so an
+-- updated module file can be ignored until the client restarts. Purging our own
+-- entries first makes /addon unload + load a real reload.
+for _, module in ipairs({ 'modules.compat', 'modules.slots', 'modules.profile',
+                          'modules.rules', 'modules.gear', 'modules.engine',
+                          'modules.commands', 'modules.hud' }) do
+    package.loaded[module] = nil;
+end
+
 local compat   = require('modules.compat');
 local commands = require('modules.commands');
 local engine   = require('modules.engine');

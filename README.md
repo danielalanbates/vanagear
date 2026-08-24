@@ -189,8 +189,26 @@ slot locks, the precast block-and-resend order, and every macro command. The
 panel is exercised only far enough to prove it cannot crash the addon when
 ImGui is absent — what it looks like on screen is unverified.
 
-**In-game verification status: none.** Every assertion above is offline. This
-addon has not been run against a live server. See `docs/PATHWAYS.md`.
+### What has been verified in the game
+
+Run 2026-08-23 against a local LandSandBoat server, Ashita v4 under Wine on
+macOS. Verified, with the evidence in `docs/`:
+
+- The addon loads, and writes its profile to
+  `config/addons/vanagear/<Character>_<JOB>.lua`.
+- `/vgear save idle` captured the four equipped pieces by their real item names.
+- `/vgear naked` stripped every slot, and the base tick put the whole `idle` set
+  back on five seconds later, unprompted — the equip packets are accepted by the
+  server and the self-healing tick does what it is supposed to.
+- The panel draws, resolves each slot against the bags, and colours them.
+  ![the panel in game](docs/img/panel-in-game.png)
+- The panel responds to a real mouse: clicking **Copy** created a new set on
+  disk, and clicking a set in the list selected it.
+  ![selecting a set with the mouse](docs/img/panel-set-selected-by-mouse.png)
+
+Still unverified in game: precast/midcast interception on a real cast,
+weaponskill and ability sets, modes, and the fallback/red-item paths. Those are
+next, and `docs/PATHWAYS.md` has the run written out.
 
 ## Licence
 

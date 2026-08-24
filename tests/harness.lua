@@ -15,8 +15,10 @@ H.state = {
 
 function H.defineItem(id, name, slotMask, opts)
     opts = opts or {};
+    -- The real client hands back userdata here, not a table, and no LogName at
+    -- all. Indexable but not type-checkable, which is what broke the bag index.
     items[id] = {
-        Id = id, Name = { name }, LogName = { name:lower() },
+        Id = id, Name = setmetatable({}, { __index = function(_, i) return (i == 1) and name or nil; end }),
         Slots = slotMask, Jobs = opts.jobs or 0, Level = opts.level or 0,
         Races = opts.races or 0,
     };

@@ -43,17 +43,7 @@ function M.snapshotBags()
             local item = compat.containerItem(container, index);
             if item ~= nil and (item.Id or 0) ~= 0 and (item.Count or 0) ~= 0 then
                 local res = compat.itemResource(item.Id);
-                local names = {};
-                if res ~= nil then
-                    for _, field in ipairs({ 'Name', 'LogName' }) do
-                        local value = res[field];
-                        if type(value) == 'table' then
-                            for _, entry in ipairs(value) do names[#names + 1] = entry; end
-                        elseif type(value) == 'string' then
-                            names[#names + 1] = value;
-                        end
-                    end
-                end
+                local names = compat.itemNames(res);
                 local entry = {
                     Container = container,
                     Index     = index,
@@ -99,8 +89,10 @@ function M.usable(entry, slotName, ctx)
     if ctx.level and res.Level ~= nil and res.Level > 0 and res.Level > ctx.level then
         return false;
     end
+    -- Measured in game 2026-08-23: Hume M gear reads Races = 2 on a Hume M
+    -- character, so the bit is the race id itself, not id - 1.
     if ctx.race and ctx.race > 0 and res.Races ~= nil and res.Races ~= 0 then
-        if not bit_test(res.Races, ctx.race - 1) then return false; end
+        if not bit_test(res.Races, ctx.race) then return false; end
     end
     return true;
 end

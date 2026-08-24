@@ -35,12 +35,18 @@ local GREEN = { 0.55, 0.85, 0.55, 1.0 };
 local RED   = { 0.90, 0.45, 0.45, 1.0 };
 local GREY  = { 0.60, 0.60, 0.60, 1.0 };
 
+M.sizeFrames = 0;
+
 function M.toggle(value)
+    local before = M.open[1];
     if value == nil then
         M.open[1] = not M.open[1];
     else
         M.open[1] = value and true or false;
     end
+    -- Opening re-asserts the size for a few frames. FirstUseEver is no help
+    -- once ImGui has remembered an oversized window from an earlier session.
+    if M.open[1] and not before then M.sizeFrames = 3; end
     return M.open[1];
 end
 
@@ -82,13 +88,15 @@ end
 local function drawSetList(gui, session)
     local doc = session.doc;
     gui.Text('Sets');
-    gui.PushItemWidth(150);
+    gui.SameLine();
+    gui.TextDisabled('(filter)');
+    gui.PushItemWidth(176);
     gui.InputText('##vgfilter', M.filter, 32);
     gui.PopItemWidth();
-    gui.SameLine();
-    gui.TextDisabled('filter');
 
-    gui.BeginChild('##vgsetlist', { 170, 240 }, true);
+    -- Two arguments only: this build's binding has no border parameter, and a
+    -- third argument is a hard sol error rather than an ignored extra.
+    gui.BeginChild('##vgsetlist', { 176, 186 });
     local names = sortedSets(doc, M.filter[1]);
     if #names == 0 then
         gui.TextDisabled('none yet');
@@ -100,11 +108,10 @@ local function drawSetList(gui, session)
     end
     gui.EndChild();
 
-    gui.PushItemWidth(110);
+    gui.PushItemWidth(176);
     gui.InputText('##vgnewset', M.newName, 48);
     gui.PopItemWidth();
-    gui.SameLine();
-    if gui.Button('Save worn##vgnew') then
+    if gui.Button('Save worn as this##vgnew') then
         local key = profile.key(M.newName[1]);
         if key == nil then
             M.status = 'name the set first';
@@ -120,6 +127,10 @@ end
 
 local function drawSetDetail(gui, session, bags)
     local doc = session.doc;
+    -- Land on something rather than an empty pane: the first set, alphabetically.
+    if M.selected == nil or doc.sets[M.selected] == nil then
+        M.selected = sortedSets(doc, nil)[1];
+    end
     local name = M.selected;
     if name == nil or doc.sets[name] == nil then
         gui.TextDisabled('Pick a set on the left, or save what you are wearing as a new one.');
@@ -137,13 +148,13 @@ local function drawSetDetail(gui, session, bags)
             or ('equipped %s, %d change(s)'):format(name, #actions);
     end
     gui.SameLine();
-    if gui.Button('Overwrite from worn##vgover') then
+    if gui.Button('From worn##vgover') then
         doc.sets[name] = profile.sanitizeSet(gear.capture());
         session.save();
         M.status = name .. ' now holds what you are wearing';
     end
     gui.SameLine();
-    if gui.Button('Duplicate##vgdup') then
+    if gui.Button('Copy##vgdup') then
         local copy = {};
         for slot, value in pairs(set) do copy[slot] = value; end
         local target = name .. ' copy';
@@ -190,7 +201,7 @@ local function drawSetDetail(gui, session, bags)
             end
         end
 
-        gui.SameLine(330);
+        gui.SameLine(300);
         if gui.SmallButton('worn##vgtake' .. slotName) then
             local current = gear.currentSlot(slotName);
             if current == nil then
@@ -302,13 +313,13 @@ end
 local function body(gui, session)
     local bags = gear.snapshotBags();
 
-    gui.BeginChild('##vgleft', { 180, 300 }, false);
+    gui.BeginChild('##vgleft', { 190, 290 });
     drawSetList(gui, session);
     gui.EndChild();
 
     gui.SameLine();
 
-    gui.BeginChild('##vgright', { 400, 300 }, false);
+    gui.BeginChild('##vgright', { 370, 290 });
     drawSetDetail(gui, session, bags);
     gui.EndChild();
 
@@ -331,8 +342,17 @@ function M.render(session)
     local gui = ui();
     if gui == nil then return; end
 
+    -- Without a starting size the window grew wider than the game window on
+    -- first open. FirstUseEver, so a player who drags it keeps their size.
+    -- Without this the window opened wider than the game window itself, and a
+    -- FirstUseEver condition could not shrink one ImGui had already remembered.
+    if M.sizeFrames > 0 then
+        M.sizeFrames = M.sizeFrames - 1;
+        pcall(function() gui.SetNextWindowSize({ 600, 430 }); end);
+    end
+
     local ok, err = pcall(function()
-        if gui.Begin(('Vanagear - %s'):format(session.label or ''), M.open) then
+        if gui.Begin(('Vanagear %s - %s'):format(_G.addon and addon.version or '?', session.label or ''), M.open) then
             body(gui, session);
         end
         gui.End();

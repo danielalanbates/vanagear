@@ -94,15 +94,23 @@ function M.path(character, job)
     return ('%s%s%s_%s.lua'):format(M.directory(), SEP, safe, job or 'NON');
 end
 
+-- Measured in game 2026-08-23: `ashita.file` does not exist on this build and
+-- os.execute does nothing, so the config directory was never created and every
+-- write failed. `ashita.fs.create_dir` is the one that works, and it creates
+-- intermediate directories.
 local function ensureDirectory(dir)
-    pcall(function() ashita.file.create_dir(dir); end);
-    pcall(function()
-        if SEP == '\\' then
-            os.execute('mkdir "' .. dir .. '" 2>nul');
-        else
-            os.execute('mkdir -p "' .. dir .. '"');
-        end
-    end);
+    local made = false;
+    pcall(function() made = ashita.fs.create_dir(dir) and true or made; end);
+    pcall(function() made = ashita.fs.create_directory(dir) and true or made; end);
+    if not made then
+        pcall(function()
+            if SEP == '\\' then
+                os.execute('mkdir "' .. dir .. '"');
+            else
+                os.execute('mkdir -p "' .. dir .. '"');
+            end
+        end);
+    end
 end
 
 function M.read(path)

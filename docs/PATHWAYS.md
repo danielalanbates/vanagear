@@ -9,15 +9,29 @@ packet construction, slot locks, modes, every macro command, precast
 block-and-resend ordering, the base tick. `luajit tests/run.lua` — 92
 assertions, all passing.
 
-**Never run in the game.** Not once. Nothing below has been observed against a
-live server or even a local one. That is the single most important fact about
-this repo, and no claim of "it works" belongs anywhere until somebody has done
-the run in the next section.
+**Run in the game 2026-08-23**, on a local LandSandBoat server, Ashita v4 under
+Wine. Steps 1-5 and 9 of the run below are done and are recorded in the README
+with screenshots. Steps 6-8 — a real cast, a weaponskill, a mode switch — are
+not, because the client and the local server went down mid-session (another job
+on the machine was rebuilding `xi_map`; no crash dump, and nothing in the loader
+log but routine DXVK warnings).
 
-Why it stopped there: this Mac has no path to the Ashita install from a shell
-(the FFXI prefix lives on a volume Terminal is denied by macOS TCC), the client
-runs under Wine, and the project's standing rule is that the playable
-`/Applications/FFXI-on-Mac.app` is never disturbed for an experiment.
+Six bugs came out of that first run that no amount of head-less testing would
+have found, all now fixed:
+
+1. `/vg` was already Vanaguide's slash command. Ashita gives no warning; the
+   second addon to claim one simply never fires. It is `/vgear` now.
+2. `imgui.BeginChild(id, size, border)` is not bound on this build — a third
+   argument is a hard sol error. Two arguments only.
+3. `res.Name` is **userdata**, not a table, and `LogName` does not exist. A
+   `type(value) == 'table'` guard silently emptied the whole bag index, so every
+   item in every set showed as "not in your bags".
+4. `GetString('jobs_abbr', id)` returns nil for every spelling tried, so the
+   profile filename came out `Test_JOB1.lua`. The job table is hard-coded now.
+5. `ashita.file` does not exist and `os.execute` does nothing, so the config
+   directory was never created and every profile write failed.
+   `ashita.fs.create_dir` is the one that works.
+6. Item `Races` is a bitmask on the race id itself, not `id - 1`.
 
 ## The verification run, in order
 
@@ -40,9 +54,9 @@ bannable offence on most of them.
    path is wrong — fall back to `/vgear precast off` and fix it from there.
 7. Weaponskill with `ws.<name>` saved.
 8. `/vgear mode offense acc` and confirm `tp:acc` takes over.
-9. `/vgear hud` — the panel. Check it draws, that the rows line up, that clicking a
-   set then Equip actually swaps, and that `worn` writes the right item. This is
-   the step most likely to need real work; nothing about it has been seen.
+9. `/vgear hud` — the panel. **Done**: it draws, the rows line up, slot colouring
+   is correct, and clicking works (see the README). Still to click through:
+   `worn`, `From worn`, `Equip`, the mode buttons and the lock grid.
 
 Capture screenshots of 4, 6 and 7. Until those exist, the README's "in-game
 verification status: none" line stays exactly as it is.
@@ -65,14 +79,15 @@ verification status: none" line stays exactly as it is.
   other addons' source, not confirmed. They are only advisory — see
   `docs/DESIGN.md` — but if `/vgear debug` shows everything flagged `unverified`,
   they are wrong and worth correcting.
-- **The panel has never been looked at.** `/vgear hud` builds a full ImGui window —
-  set list, per-slot ownership colouring, `worn`/`x` row editing, mode buttons,
-  lock grid — and not one pixel of it has been rendered. Column offsets
-  (`SameLine(70)`, `SameLine(330)`) are guesses that want a screenshot. It is
-  wrapped in a `pcall` that closes the window and prints once on a fault, so the
-  worst case is a panel that will not open rather than a dead addon. Note also
-  that ImGui windows in this project's Wine setup needed the fixes in the
-  launcher's `docs/MOUSE.md` before they were clickable at all.
+- **Half the panel has been clicked, half has not.** Selecting a set and the
+  Copy and Delete buttons have been exercised; `worn`, `From worn`, `Equip`, the
+  mode buttons and the lock grid have not. Note that clicking any ImGui window
+  under this project's Wine wrapper needed a fix of its own, made the same day —
+  see the launcher's `docs/MOUSE.md`.
+- **ImGui here lays out in a 640x480 space** while the wine client rect is
+  1564x848. That is why the window opened wider than the game window until it
+  was given an explicit size, and it is worth remembering before adding any
+  fixed pixel offset to this UI.
 - **Latency of the base tick** is fixed at 0.5s. Worth exposing as a setting if
   anybody complains.
 

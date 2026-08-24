@@ -38,8 +38,11 @@ function M.player()
     return try(function() return M.memory():GetPlayer(); end, nil);
 end
 
+-- GetInstallPath comes back with a trailing separator on this build, which
+-- doubles up when a path is joined onto it.
 function M.installPath()
-    return try(function() return core():GetInstallPath(); end, '.');
+    local path = try(function() return core():GetInstallPath(); end, '.');
+    return (path:gsub('[\\/]+$', ''));
 end
 
 function M.print(text)
@@ -70,10 +73,28 @@ function M.isZoning()
     return try(function() return M.player():GetIsZoning() ~= 0; end, false);
 end
 
+-- Measured in game 2026-08-23: GetString returns nil for 'jobs', 'jobs_abbr'
+-- and every other spelling tried, so the profile filename came out "JOB1".
+-- These twenty-two never change; the resource lookup stays first in case a
+-- build does answer it.
+local JOBS = {
+    [0] = 'NON',
+    'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD',
+    'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH',
+    'GEO', 'RUN',
+};
+M.JOBS = JOBS;
+
 function M.jobName(id)
-    return try(function()
-        return M.resources():GetString('jobs_abbr', id);
-    end, nil) or ('JOB' .. tostring(id));
+    local name = try(function()
+        local text = M.resources():GetString('jobs_abbr', id);
+        if type(text) == 'string' then
+            text = text:gsub('%z.*$', '');
+            if #text > 0 then return text; end
+        end
+        return nil;
+    end, nil);
+    return name or JOBS[id] or ('JOB' .. tostring(id));
 end
 
 function M.playerName()
@@ -95,9 +116,27 @@ function M.itemResource(id)
     return try(function() return M.resources():GetItemById(id); end, nil);
 end
 
+-- Measured in game 2026-08-23: res.Name is userdata, not a table, and LogName
+-- does not exist on this build. Indexing it works; type-checking it does not,
+-- and a type check here silently emptied the entire bag index.
+function M.itemNames(res)
+    local names = {};
+    if res == nil then return names; end
+    for _, field in ipairs({ 'Name', 'LogName' }) do
+        for index = 1, 3 do
+            local value = try(function() return res[field][index]; end, nil);
+            if type(value) == 'string' then
+                value = value:gsub('%z.*$', '');
+                if #value > 0 then names[#names + 1] = value; end
+            end
+        end
+    end
+    return names;
+end
+
 function M.itemName(id)
     local res = M.itemResource(id);
-    return try(function() return res.Name[1]; end, nil) or ('#' .. tostring(id));
+    return M.itemNames(res)[1] or ('#' .. tostring(id));
 end
 
 function M.spellResource(id)
