@@ -1,0 +1,10 @@
+# Written profiles hold character names - never commit them.
+config/
+*_profile.lua
+vanagear/config/
+tests/tmp/
+/tmp/
+
+.DS_Store
+*.log
+*.swp

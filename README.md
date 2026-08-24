@@ -1,0 +1,172 @@
+# Vanagear
+
+**Gear swapping for Final Fantasy XI that you set up from your in-game macros.**
+No Lua profile to write, no `Sets.Precast = {...}` tables to hand-maintain.
+
+Every other swapper for Ashita — LuAshitacast, Ashitacast, kupocast, miniswap —
+asks you to author a profile file outside the game. That is why most players end
+up copying somebody else's 900-line job file and editing it blind. Vanagear
+turns it around: **you wear the gear, and a macro saves it.** The addon writes
+its own profile and never asks you to open it.
+
+```
+Wear your TP set.        /vg save tp
+Wear your Sturmwind set. /vg save ws.sturmwind over tp
+Done. Swing away — it swaps on its own.
+```
+
+---
+
+## Install
+
+Ashita v4 only.
+
+1. Copy the `vanagear` folder into `<Ashita>\addons\` so you have
+   `<Ashita>\addons\vanagear\vanagear.lua`.
+2. Add `/addon load vanagear` to `<Ashita>\scripts\default.txt`, or type it once.
+
+> **Check your server's rules first.** Most private servers publish an addon
+> allowlist and loading something that is not on it is a bannable offence.
+> Vanagear is new and is on nobody's list yet. Ask before you load it.
+
+Profiles are written to `<Ashita>\config\addons\vanagear\<Character>_<JOB>.lua`,
+one per character per main job. They are the addon's business, not yours.
+
+## The five minutes that set it up
+
+Equip what you want to idle in, then, from a macro or the chat bar:
+
+| Macro line | What it does |
+| --- | --- |
+| `/vg save idle` | what you wear when nothing is happening |
+| `/vg save tp` | what you wear while engaged |
+| `/vg save ws over tp` | your generic weaponskill set — `over tp` stores only the slots that differ |
+| `/vg save ws.sturmwind over ws` | one weaponskill's exceptions |
+| `/vg save precast over idle` | fast cast |
+| `/vg save midcast.cure iv over idle` | one spell's gear |
+
+That is the whole workflow. Wear it, name it, forget it.
+
+## What fires when
+
+Vanagear watches your outgoing actions and picks sets **generic first,
+specific last**, merging as it goes — so a specific set only has to name the
+slots it actually changes.
+
+| you do | sets applied, in order |
+| --- | --- |
+| standing around | `idle` |
+| resting | `idle` → `resting` |
+| engaged | `idle` → `tp` |
+| casting Fire IV | ... → `precast` → `precast.elemental magic` → `precast.fire iv`, then the same three under `midcast` |
+| Sturmwind | ... → `ws` → `ws.great axe` → `ws.sturmwind` |
+| Berserk | ... → `ja` → `ja.berserk` |
+| ranged attack | ... → `preshot`, then `midshot` |
+| using an item | ... → `item` → `item.<name>` |
+
+Anything you never save is simply skipped. Save nothing but `idle` and that is
+all that ever happens.
+
+`/vg why` prints exactly which sets were considered and which ones matched for
+the last thing you did. It is the answer to "why am I wearing that".
+
+## Modes
+
+Modes are how one job carries an accuracy build, a defensive build and a normal
+build without three copies of everything.
+
+```
+/vg mode offense acc        creates the group if it is new, and switches to it
+/vg save tp:acc             the accuracy version of the TP set
+/vg cycle offense           bind this to a macro and flip builds mid-fight
+/vg modes                   what exists, and what is on
+```
+
+With `offense = acc` active, every lookup tries `<set>:acc` before `<set>`, all
+the way down the chain, so `ws.sturmwind:acc` beats `ws.sturmwind` beats `ws`.
+Modes stack: with two groups on, `tp:acc:dt` wins over `tp:acc`.
+
+## Every command
+
+```
+capture   /vg save <set> [over <base>]        /vg naked
+edit      /vg set <set> <slot> <item>         /vg add <set> <slot> <fallback item>
+          /vg clear <set> [slot]
+manage    /vg list [filter]   /vg show <set>   /vg copy <a> <b>
+          /vg rename <a> <b>  /vg del <set>
+use       /vg equip <set>     /vg refresh      /vg why
+modes     /vg mode <group> <value>   /vg cycle <group>   /vg modes
+locks     /vg lock <slot>     /vg unlock <slot>          /vg locks
+switches  /vg auto|precast|equipset|debug [on|off]       /vg status
+```
+
+Slot names: `main sub range ammo head body hands legs feet neck waist ear1 ear2
+ring1 ring2 back`, plus the obvious aliases (`cape`, `belt`, `shield`, `boots`,
+`gloves`, ...).
+
+Useful details:
+
+- **`/vg add`** gives a slot a fallback list: `/vg add ws.sturmwind head Optical
+  Hat` after a `set` makes it "Optical Hat, or the first one of these I still
+  own". Sets survive losing gear.
+- **`/vg lock main`** freezes a slot. Nothing Vanagear does will ever swap it —
+  the standard fix for a weapon you do not want touched mid-TP.
+- **`remove`** as an item name empties the slot.
+- **`/vg equip <set>`** is the manual escape hatch, for macro lines you want to
+  drive yourself.
+
+## The switches, and why you might want them off
+
+| switch | default | what turning it off does |
+| --- | --- | --- |
+| `auto` | on | stops all automatic swapping. Only `/vg equip` works. |
+| `precast` | on | stops Vanagear holding your action packet. Gear still swaps, but a beat late, so fast cast and weaponskill gear will not count. Slower, and the safest possible mode. |
+| `equipset` | on | sends one swap packet per slot instead of a single batched one. Slower and noisier; try it if a server dislikes the batched form. |
+| `debug` | off | prints every decision to the log. |
+
+## How it swaps
+
+- **Precast** works by blocking your outgoing action packet, queueing the equip
+  packets, and re-sending the action behind them in the same frame. The server
+  therefore processes the swap before the action. This is the same mechanism
+  every swapper uses; `/vg precast off` opts out of it.
+- **Midcast** lands on the following frame.
+- **Aftercast is not decoded at all.** Instead the base set is re-asserted on a
+  half-second tick, and nothing is sent unless a slot genuinely differs. That
+  makes the whole thing self-healing: it recovers from zoning, death, a manual
+  swap, or a missed packet without any special case for each.
+- Swaps are batched into a single equipset packet when more than one slot
+  changes.
+- Items are matched by name across inventory and all wardrobes, and checked
+  against your job, level, race, and the slot. **A failed check only demotes a
+  candidate, never eliminates it** — if every candidate fails, the first one you
+  actually own is equipped anyway. A wrong bitmask must never be able to leave
+  you standing there naked.
+
+## Testing
+
+`tests/run.lua` runs the entire addon against a fake Ashita — inventory,
+resources, packets and all — with no game and no Windows:
+
+```
+luajit tests/run.lua      # 85 assertions
+```
+
+It covers the rule chain, set merging, item resolution (duplicates,
+fallbacks, level and job gates), packet layout for both `0x50` and `0x51`,
+slot locks, the precast block-and-resend order, and every macro command.
+
+**In-game verification status: none.** Every assertion above is offline. This
+addon has not been run against a live server. See `docs/PATHWAYS.md`.
+
+## Licence
+
+Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
+PolyForm Noncommercial 1.0.0 — free for players — with a 10% revenue royalty
+for commercial use. See [LICENSE](LICENSE).
+
+<https://batesai.org> · help@batesai.org
+
+Unofficial fan project. FINAL FANTASY XI is a trademark of Square Enix
+Holdings Co., Ltd. Not affiliated with or endorsed by Square Enix or any
+server operator.
