@@ -70,6 +70,29 @@ all that ever happens.
 `/vg why` prints exactly which sets were considered and which ones matched for
 the last thing you did. It is the answer to "why am I wearing that".
 
+## The panel
+
+`/vg hud` opens a window that does everything the macros do, for the parts
+macros are bad at: seeing every set at once, checking a set against what you
+still own, and fixing one slot without retyping its name.
+
+- **Set list** on the left, with a filter box, and a name field that saves what
+  you are wearing as a new set.
+- **Selected set** on the right, one row per slot. Each row is coloured by
+  whether that item is still in your bags — green if you have it, green with
+  *(on fallback)* if the first choice is gone, **red** if nothing in the list is
+  findable, grey for slots the set leaves alone.
+- **`worn`** on any row writes what you currently have in that slot into the
+  set. **`x`** clears the row. That is the whole editing story, with no typing.
+- **Equip / Overwrite from worn / Duplicate / Delete** across the top.
+- **Modes** as buttons — one click per build, the active one bracketed.
+- **Switches** for `auto`, `precast`, `equipset`, `debug`, and a grid of the 16
+  slot locks.
+- **Why** shows the sets considered and matched for the last thing you did.
+
+The window remembers whether it was open. Everything it does is also a macro
+command, so you never have to open it.
+
 ## Modes
 
 Modes are how one job carries an accuracy build, a defensive build and a normal
@@ -97,6 +120,7 @@ manage    /vg list [filter]   /vg show <set>   /vg copy <a> <b>
 use       /vg equip <set>     /vg refresh      /vg why
 modes     /vg mode <group> <value>   /vg cycle <group>   /vg modes
 locks     /vg lock <slot>     /vg unlock <slot>          /vg locks
+panel     /vg hud [on|off]    (aliases: /vg gui, /vg panel)
 switches  /vg auto|precast|equipset|debug [on|off]       /vg status
 ```
 
@@ -151,12 +175,14 @@ Useful details:
 resources, packets and all — with no game and no Windows:
 
 ```
-luajit tests/run.lua      # 87 assertions
+luajit tests/run.lua      # 92 assertions
 ```
 
 It covers the rule chain, set merging, item resolution (duplicates,
 fallbacks, level and job gates), packet layout for both `0x50` and `0x51`,
-slot locks, the precast block-and-resend order, and every macro command.
+slot locks, the precast block-and-resend order, and every macro command. The
+panel is exercised only far enough to prove it cannot crash the addon when
+ImGui is absent — what it looks like on screen is unverified.
 
 **In-game verification status: none.** Every assertion above is offline. This
 addon has not been run against a live server. See `docs/PATHWAYS.md`.

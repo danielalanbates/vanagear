@@ -359,6 +359,17 @@ do
     check('macro equip sends packets', #H.sent > 0);
 
     check('unknown verb does not throw', commands.handle(session, 'frobnicate') == true);
+
+    local hud = require('modules.hud');
+    commands.handle(session, 'hud on');
+    eq('macro opens the panel', hud.open[1], true);
+    eq('panel state is remembered', session.doc.settings.hud, true);
+    commands.handle(session, 'hud');
+    eq('macro toggles the panel shut', hud.open[1], false);
+    commands.handle(session, 'gui on');
+    eq('gui is an alias', hud.open[1], true);
+    hud.render(session);
+    check('render is inert without imgui', hud.open[1] == true);
 end
 
 print(('\n%d passed, %d failed'):format(passed, failed));

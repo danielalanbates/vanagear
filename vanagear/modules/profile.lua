@@ -23,6 +23,7 @@ local function defaults()
             auto     = true,   -- intercept actions and swap automatically
             precast  = true,   -- hold the action packet to land precast gear
             equipset = true,   -- batch swaps into one 0x51 instead of many 0x50
+            hud      = false,  -- panel open, remembered between sessions
             debug    = false,
         },
     };

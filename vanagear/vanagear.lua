@@ -17,6 +17,7 @@ require('common');
 local compat   = require('modules.compat');
 local commands = require('modules.commands');
 local engine   = require('modules.engine');
+local hud      = require('modules.hud');
 local profile  = require('modules.profile');
 
 local session = {
@@ -37,6 +38,7 @@ function session.reload()
     session.label = label;
     session.doc   = profile.normalize(profile.read(session.path));
     engine.doc    = session.doc;
+    hud.toggle(session.doc.settings.hud);
     engine.nextTick = 0;
 end
 
@@ -64,7 +66,7 @@ end
 
 ashita.events.register('load', 'vanagear_load', function()
     session.reload();
-    compat.print(('v%s loaded. /vg help  -  profiles in %s'):format(addon.version, profile.directory()));
+    compat.print(('v%s loaded. /vg help for the macro commands, /vg hud for the panel.'):format(addon.version));
 end);
 
 ashita.events.register('unload', 'vanagear_unload', function()
@@ -99,4 +101,5 @@ end);
 ashita.events.register('d3d_present', 'vanagear_present', function()
     checkProfile();
     engine.tick(0.5);
+    hud.render(session);
 end);

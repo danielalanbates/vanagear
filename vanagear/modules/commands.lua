@@ -5,6 +5,7 @@
 local compat  = require('modules.compat');
 local engine  = require('modules.engine');
 local gear    = require('modules.gear');
+local hud     = require('modules.hud');
 local profile = require('modules.profile');
 local rules   = require('modules.rules');
 local slots   = require('modules.slots');
@@ -303,6 +304,15 @@ for switch in pairs(switches) do
         say(('%s %s'):format(switch, session.doc.settings[switch] and 'on' or 'off'));
     end
 end
+
+handlers.hud = function(session, args)
+    local open = hud.toggle(args[1] and onOff(args[1], hud.open[1]) or nil);
+    session.doc.settings.hud = open;
+    session.save();
+    say('panel ' .. (open and 'open' or 'closed'));
+end
+handlers.gui   = handlers.hud;
+handlers.panel = handlers.hud;
 
 handlers.status = function(session)
     local s = session.doc.settings;

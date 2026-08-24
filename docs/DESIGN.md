@@ -33,12 +33,19 @@ Two things fall out of that bet, and both shaped the code:
 | `modules/gear.lua` | bag snapshot, item resolution, diffing, equip packets |
 | `modules/engine.lua` | when to swap: action interception, the base tick |
 | `modules/commands.lua` | the macro surface |
+| `modules/hud.lua` | the optional panel. Reads the same document; owns no state the macros cannot reach |
 
 `compat.lua` exists because this addon cannot be tested in the game it runs in.
 Every Ashita call is wrapped in `pcall` and returns a default on failure, so API
 drift degrades into "the wrong gear" rather than "a Lua error mid-fight". It is
 also what makes the head-less test suite possible: swap `AshitaCore` for a fake
 and the whole addon runs on macOS under LuaJIT.
+
+The panel is deliberately last in that list and optional. It reads `session.doc`
+live and writes through the same fields the commands do, so there is no view
+model to keep in sync and no way for the window to hold a set the macros cannot
+see. `require('imgui')` is resolved lazily inside a `pcall`, which is what lets
+the head-less suite load the module at all.
 
 ## The three decisions worth knowing
 

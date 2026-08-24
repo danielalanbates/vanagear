@@ -6,7 +6,7 @@ Written 2026-08-23, for whoever picks this up — human or AI.
 
 Complete and tested offline: rule chain, set merging, capture, item resolution,
 packet construction, slot locks, modes, every macro command, precast
-block-and-resend ordering, the base tick. `luajit tests/run.lua` — 87
+block-and-resend ordering, the base tick. `luajit tests/run.lua` — 92
 assertions, all passing.
 
 **Never run in the game.** Not once. Nothing below has been observed against a
@@ -40,6 +40,9 @@ bannable offence on most of them.
    path is wrong — fall back to `/vg precast off` and fix it from there.
 7. Weaponskill with `ws.<name>` saved.
 8. `/vg mode offense acc` and confirm `tp:acc` takes over.
+9. `/vg hud` — the panel. Check it draws, that the rows line up, that clicking a
+   set then Equip actually swaps, and that `worn` writes the right item. This is
+   the step most likely to need real work; nothing about it has been seen.
 
 Capture screenshots of 4, 6 and 7. Until those exist, the README's "in-game
 verification status: none" line stays exactly as it is.
@@ -62,9 +65,14 @@ verification status: none" line stays exactly as it is.
   other addons' source, not confirmed. They are only advisory — see
   `docs/DESIGN.md` — but if `/vg debug` shows everything flagged `unverified`,
   they are wrong and worth correcting.
-- **No HUD.** A small ImGui panel showing active modes and the last matched set
-  would replace most uses of `/vg why`. Deliberately left out of v1: the point
-  of the addon is that it needs no window.
+- **The panel has never been looked at.** `/vg hud` builds a full ImGui window —
+  set list, per-slot ownership colouring, `worn`/`x` row editing, mode buttons,
+  lock grid — and not one pixel of it has been rendered. Column offsets
+  (`SameLine(70)`, `SameLine(330)`) are guesses that want a screenshot. It is
+  wrapped in a `pcall` that closes the window and prints once on a fault, so the
+  worst case is a panel that will not open rather than a dead addon. Note also
+  that ImGui windows in this project's Wine setup needed the fixes in the
+  launcher's `docs/MOUSE.md` before they were clickable at all.
 - **Latency of the base tick** is fixed at 0.5s. Worth exposing as a setting if
   anybody complains.
 

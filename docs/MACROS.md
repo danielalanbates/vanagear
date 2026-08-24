@@ -49,6 +49,7 @@ wear the accuracy set → /vg save tp:acc over tp
 
 | macro | line |
 | --- | --- |
+| open the panel | `/vg hud` |
 | show me why | `/vg why` |
 | re-assert gear now | `/vg refresh` |
 | pause everything | `/vg auto off` |
